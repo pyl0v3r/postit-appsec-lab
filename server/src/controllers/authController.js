@@ -81,6 +81,6 @@ exports.login = async (req, res) => {
 };
 
 exports.getCurrentUser = async (req, res) => {
-  const user = await User.findById(req.params.userId).select('-password');
+  const user = await User.findById(req.user.userId).select('-password');
   res.json(user);
 }
