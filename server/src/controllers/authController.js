@@ -77,10 +77,25 @@ exports.login = async (req, res) => {
     timestamp: new Date().toISOString()
   });
 
-  res.json({ token });
+  res.cookie('token', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 15 * 60 * 1000
+  });
+  res.json({ message: 'Login successful' });
 };
 
 exports.getCurrentUser = async (req, res) => {
-  const user = await User.findById(req.params.userId).select('-password');
+  const user = await User.findById(req.user.userId).select('-password');
   res.json(user);
-}
+};
+
+exports.logout = (req, res) => {
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax'
+  });
+  res.json({ message: 'Logged out' });
+};

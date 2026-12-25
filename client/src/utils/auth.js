@@ -1,17 +1,20 @@
-export async function getUserFromToken(token) {
-  if (!token) return null;
+import { handleAuthFailure } from './handleAuthFailure';
 
+export async function getCurrentUser() {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    payload.user = await fetchUser(payload.userId);
-    return payload; // contains userId, email, etc.
+    const user = await fetchUser();
+    return user && user._id ? { userId: user._id, user } : null;
   } catch {
     return null;
   }
 }
-const API_BASE = 'http://127.0.0.1:5000/api';
+const API_BASE = 'http://localhost:5000/api';
 
-export async function fetchUser(userId) {
-  const res = await fetch(`${API_BASE}/auth/${userId}`);
-  return res.json();
+export async function fetchUser() {
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    credentials: 'include'
+  });
+  const data = await res.json();
+  handleAuthFailure(res, data);
+  return data;
 }
