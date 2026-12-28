@@ -3,12 +3,14 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
 const helmet = require('helmet');
+const csrfProtection = require('./middleware/csrfProtection');
 // Routes
 const authRoutes = require('./routes/authRoutes');
 const postRoutes = require('./routes/postRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 
 const app = express();
+const frontendOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:3000';
 app.use(
   helmet.contentSecurityPolicy({
     directives: {
@@ -27,7 +29,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: "http://localhost:3000", // Replace with production frontend URL
+    origin: frontendOrigin,
     credentials: true,
     methods: [
       "GET",
@@ -38,6 +40,7 @@ app.use(
     ]
   })
 );
+app.use(csrfProtection(frontendOrigin));
 app.use(express.json());
 app.disable('x-powered-by');
 
