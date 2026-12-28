@@ -91,6 +91,53 @@ exports.getCurrentUser = async (req, res) => {
   res.json(user);
 };
 
+exports.bootstrapAdmin = async (req, res) => {
+  const suppliedToken = req.body && req.body.bootstrapToken;
+  const expectedToken = process.env.ADMIN_BOOTSTRAP_TOKEN;
+  if (!expectedToken || !suppliedToken || suppliedToken !== expectedToken) {
+    return res.status(403).json({ message: 'Invalid or unavailable bootstrap token' });
+  }
+
+  const existingAdmin = await User.exists({ role: 'admin' });
+  if (existingAdmin) {
+    return res.status(409).json({ message: 'An admin account already exists' });
+  }
+
+  const user = await User.findByIdAndUpdate(
+    req.user.userId,
+    { role: 'admin' },
+    { new: true }
+  ).select('-password');
+  res.json({ message: 'Admin role assigned', user });
+};
+
+exports.listUsers = async (req, res) => {
+  const users = await User.find().select('_id username email role createdAt').sort({ createdAt: 1 });
+  res.json(users);
+};
+
+exports.updateUserRole = async (req, res) => {
+  const { role } = req.body;
+  if (!['user', 'moderator', 'admin'].includes(role)) {
+    return res.status(400).json({ message: 'Role must be user, moderator, or admin' });
+  }
+  if (req.params.userId === req.user.userId) {
+    return res.status(400).json({ message: 'You cannot change your own role' });
+  }
+
+  const target = await User.findById(req.params.userId).select('_id role');
+  if (!target) return res.status(404).json({ message: 'User not found' });
+  if (target.role === 'admin' && role !== 'admin' && await User.countDocuments({ role: 'admin' }) <= 1) {
+    return res.status(409).json({ message: 'At least one admin account must remain' });
+  }
+  const user = await User.findByIdAndUpdate(
+    req.params.userId,
+    { role },
+    { new: true, runValidators: true }
+  ).select('_id username email role');
+  res.json({ message: 'User role updated', user });
+};
+
 exports.logout = (req, res) => {
   res.clearCookie('token', {
     httpOnly: true,

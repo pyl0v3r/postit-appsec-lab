@@ -21,7 +21,7 @@ function Posts({ posts, loadPosts, isAuthenticated, currentUser }) {
     }
     toast.success(postRes.message);
     setNewPost({ title: '', content: '' });
-    loadPosts();
+    await loadPosts();
   };
 
   return (
@@ -61,6 +61,7 @@ function PostCard({ post, refresh, isAuthenticated, currentUser }) {
   const [content, setContent] = useState(post.content);
   const isPostOwner =
     currentUser && post.author && post.author._id === currentUser.userId;
+  const canModerate = ['admin', 'moderator'].includes(currentUser?.user?.role);
 
   const save = async () => {
     const res = await updatePost(post._id, { title, content });
@@ -70,7 +71,7 @@ function PostCard({ post, refresh, isAuthenticated, currentUser }) {
     }
     toast.success(res.message);
     setEdit(false);
-    refresh();
+    await refresh();
   };
 
   const removePost = async () => {
@@ -80,7 +81,7 @@ function PostCard({ post, refresh, isAuthenticated, currentUser }) {
       return;
     }
     toast.success(res.message);
-    refresh();
+    await refresh();
   };
 
   return (
@@ -97,7 +98,7 @@ function PostCard({ post, refresh, isAuthenticated, currentUser }) {
         </>
       )}
 
-      {isAuthenticated && isPostOwner && (
+      {isAuthenticated && (isPostOwner || canModerate) && (
         <div className="actions">
           <button className="secondary" onClick={() => setEdit(!edit)}>
             {edit ? 'Cancel' : 'Edit'}

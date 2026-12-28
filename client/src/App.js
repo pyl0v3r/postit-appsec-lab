@@ -5,6 +5,8 @@ import { fetchPosts, logout } from './api';
 import Login from './Login';
 import Register from './Register';
 import Posts from './Posts';
+import AdminUsers from './AdminUsers';
+import BootstrapAdmin from './BootstrapAdmin';
 import { ToastContainer } from 'react-toastify';
 
 function App() {
@@ -36,8 +38,15 @@ function App() {
   }, [navigate]);
 
   useEffect(() => {
-    loadCurrentUser();
-    loadPosts();
+    void loadCurrentUser().catch((error) => {
+      console.error('Failed to load current user', error);
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+    });
+    void loadPosts().catch((error) => {
+      console.error('Failed to load posts', error);
+      setPosts([]);
+    });
   }, [isAuthenticated]);
 
   const handleLogout = async () => {
@@ -53,10 +62,15 @@ function App() {
         <div>
           <Link to="/">Home</Link>
           {currentUser && currentUser.user && currentUser.user.username ? <p>Hello, <b>{currentUser.user.username}</b></p> : ''}
+          {currentUser?.user?.role && <small>Role: {currentUser.user.role}</small>}
         </div>
         <div>
           {isAuthenticated ? (
-            <button className="secondary" onClick={handleLogout}>Logout</button>
+            <>
+              <Link to="/admin/bootstrap">First admin setup</Link>
+              {currentUser?.user?.role === 'admin' && <Link to="/admin/users">Manage users</Link>}
+              <button className="secondary" onClick={handleLogout}>Logout</button>
+            </>
           ) : (
             <>
               <Link to="/login"><button className="primary">Login</button></Link>
@@ -69,6 +83,11 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated} />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/admin/bootstrap" element={isAuthenticated ? <BootstrapAdmin /> : <p>Please log in first.</p>} />
+        <Route
+          path="/admin/users"
+          element={currentUser?.user?.role === 'admin' ? <AdminUsers currentUserId={currentUser.userId} /> : <p>Admin access required.</p>}
+        />
         <Route
           path="/"
           element={

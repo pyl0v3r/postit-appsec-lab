@@ -21,7 +21,7 @@ function Comments({ comments, postId, refresh, isAuthenticated, currentUser }) {
     }
     toast.success(res.message);
     setComment('');
-    refresh();
+    await refresh();
   };
 
   const removeComment = async (commentId) => {
@@ -31,7 +31,7 @@ function Comments({ comments, postId, refresh, isAuthenticated, currentUser }) {
       return;
     }
     toast.success(res.message);
-    refresh();
+    await refresh();
   };
 
   return (
@@ -40,6 +40,7 @@ function Comments({ comments, postId, refresh, isAuthenticated, currentUser }) {
       {comments?.map((item) => {
         const isCommentOwner =
           currentUser && item.author && item.author._id === currentUser.userId;
+        const canModerate = ['admin', 'moderator'].includes(currentUser?.user?.role);
         return (
           <div key={item._id} className="comment">
             <div
@@ -47,7 +48,7 @@ function Comments({ comments, postId, refresh, isAuthenticated, currentUser }) {
                 __html: DOMPurify.sanitize(item.content)
               }}
             />
-            {isAuthenticated && isCommentOwner && (
+            {isAuthenticated && (isCommentOwner || canModerate) && (
               <button
                 className="danger small"
                 onClick={() => removeComment(item._id)}

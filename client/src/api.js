@@ -96,3 +96,31 @@ export async function logout() {
   });
   return readResponse(res);
 }
+
+export async function fetchUsers() {
+  const res = await fetch(`${API_BASE}/auth/users`, { credentials: 'include' });
+  const data = await readResponse(res);
+  return { success: res.ok, data, message: data.message };
+}
+
+export async function updateUserRole(userId, role) {
+  const res = await fetch(`${API_BASE}/auth/users/${userId}/role`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role })
+  });
+  const data = await readResponse(res);
+  return { success: res.ok, data, message: data.message };
+}
+
+export async function bootstrapAdmin(bootstrapToken) {
+  const res = await fetch(`${API_BASE}/auth/bootstrap-admin`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bootstrapToken })
+  });
+  const data = await readResponse(res);
+  return { success: res.ok, data, message: data.message };
+}
