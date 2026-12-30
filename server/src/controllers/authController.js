@@ -91,6 +91,11 @@ exports.getCurrentUser = async (req, res) => {
   res.json(user);
 };
 
+exports.getBootstrapStatus = async (req, res) => {
+  const hasAdmin = await User.exists({ role: 'admin' });
+  res.json({ available: !hasAdmin });
+};
+
 exports.bootstrapAdmin = async (req, res) => {
   const suppliedToken = req.body && req.body.bootstrapToken;
   const expectedToken = process.env.ADMIN_BOOTSTRAP_TOKEN;

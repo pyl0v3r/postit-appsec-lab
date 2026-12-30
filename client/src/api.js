@@ -124,3 +124,9 @@ export async function bootstrapAdmin(bootstrapToken) {
   const data = await readResponse(res);
   return { success: res.ok, data, message: data.message };
 }
+
+export async function getBootstrapStatus() {
+  const res = await fetch(`${API_BASE}/auth/bootstrap-status`, { credentials: 'include' });
+  const data = await readResponse(res);
+  return { success: res.ok, available: res.ok && data.available === true };
+}

@@ -1,7 +1,7 @@
 import { getCurrentUser } from './utils/auth';
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, Link, useNavigate } from 'react-router-dom';
-import { fetchPosts, logout } from './api';
+import { fetchPosts, getBootstrapStatus, logout } from './api';
 import Login from './Login';
 import Register from './Register';
 import Posts from './Posts';
@@ -13,6 +13,7 @@ function App() {
   const [posts, setPosts] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isBootstrapAvailable, setIsBootstrapAvailable] = useState(null);
 
   const navigate = useNavigate();
 
@@ -20,6 +21,17 @@ function App() {
     const user = await getCurrentUser();
     setCurrentUser(user);
     setIsAuthenticated(Boolean(user));
+    if (!user) {
+      setIsBootstrapAvailable(false);
+      return;
+    }
+
+    try {
+      const status = await getBootstrapStatus();
+      setIsBootstrapAvailable(status.available);
+    } catch {
+      setIsBootstrapAvailable(false);
+    }
   }
   const loadPosts = async () => {
     const data = await fetchPosts();
@@ -30,6 +42,7 @@ function App() {
     const handleInvalidToken = () => {
       setIsAuthenticated(false);
       setCurrentUser(null);
+      setIsBootstrapAvailable(false);
       navigate('/login');
     };
 
@@ -67,8 +80,8 @@ function App() {
         <div>
           {isAuthenticated ? (
             <>
-              <Link to="/admin/bootstrap">First admin setup</Link>
-              {currentUser?.user?.role === 'admin' && <Link to="/admin/users">Manage users</Link>}
+              {isBootstrapAvailable && <Link className="app-nav-link" to="/admin/bootstrap">First admin setup</Link>}
+              {currentUser?.user?.role === 'admin' && <Link className="app-nav-link" to="/admin/users">Manage users</Link>}
               <button className="secondary" onClick={handleLogout}>Logout</button>
             </>
           ) : (
@@ -83,7 +96,15 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login setIsAuthenticated={setIsAuthenticated} />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/admin/bootstrap" element={isAuthenticated ? <BootstrapAdmin /> : <p>Please log in first.</p>} />
+        <Route
+          path="/admin/bootstrap"
+          element={
+            !isAuthenticated ? <p>Please log in first.</p> :
+              isBootstrapAvailable === null ? <p>Checking admin setup…</p> :
+                isBootstrapAvailable ? <BootstrapAdmin onAdminCreated={loadCurrentUser} /> :
+                  <p>Initial admin setup is already complete.</p>
+          }
+        />
         <Route
           path="/admin/users"
           element={currentUser?.user?.role === 'admin' ? <AdminUsers currentUserId={currentUser.userId} /> : <p>Admin access required.</p>}

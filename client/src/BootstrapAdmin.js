@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { bootstrapAdmin } from './api';
 import { toast } from 'react-toastify';
 
-function BootstrapAdmin() {
+function BootstrapAdmin({ onAdminCreated }) {
   const [bootstrapToken, setBootstrapToken] = useState('');
 
   const setup = async () => {
@@ -12,7 +12,8 @@ function BootstrapAdmin() {
       return;
     }
     setBootstrapToken('');
-    toast.success('Admin role assigned. Reload the page to access admin tools.');
+    toast.success('Admin role assigned.');
+    await onAdminCreated();
   };
 
   return (
