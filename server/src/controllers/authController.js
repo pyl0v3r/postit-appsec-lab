@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const securityLogger = require('../utils/securityLogger');
@@ -122,21 +123,25 @@ exports.listUsers = async (req, res) => {
 };
 
 exports.updateUserRole = async (req, res) => {
+  const { userId } = req.params;
   const { role } = req.body;
   if (!['user', 'moderator', 'admin'].includes(role)) {
     return res.status(400).json({ message: 'Role must be user, moderator, or admin' });
   }
-  if (req.params.userId === req.user.userId) {
+  if (!mongoose.isObjectIdOrHexString(userId)) {
+    return res.status(400).json({ message: 'Invalid user ID' });
+  }
+  if (userId.toLowerCase() === req.user.userId.toLowerCase()) {
     return res.status(400).json({ message: 'You cannot change your own role' });
   }
 
-  const target = await User.findById(req.params.userId).select('_id role');
+  const target = await User.findById(userId).select('_id role');
   if (!target) return res.status(404).json({ message: 'User not found' });
   if (target.role === 'admin' && role !== 'admin' && await User.countDocuments({ role: 'admin' }) <= 1) {
     return res.status(409).json({ message: 'At least one admin account must remain' });
   }
   const user = await User.findByIdAndUpdate(
-    req.params.userId,
+    userId,
     { role },
     { new: true, runValidators: true }
   ).select('_id username email role');

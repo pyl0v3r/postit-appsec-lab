@@ -29,27 +29,63 @@ function AdminUsers({ currentUserId }) {
     toast.success(result.message);
   };
 
-  if (loading) return <p>Loading users…</p>;
+  if (loading) {
+    return (
+      <section className="card admin-panel" aria-live="polite">
+        <p className="admin-eyebrow">Administration</p>
+        <h2>Manage users</h2>
+        <p className="admin-muted">Loading user accounts…</p>
+      </section>
+    );
+  }
 
   return (
-    <section className="card">
-      <h2>Manage users</h2>
-      {users.map((user) => (
-        <div key={user._id} className="actions">
-          <span>{user.username} ({user.email})</span>
-          <select
-            aria-label={`Role for ${user.username}`}
-            value={user.role || 'user'}
-            disabled={user._id === currentUserId}
-            onChange={(event) => changeRole(user._id, event.target.value)}
-          >
-            <option value="user">User</option>
-            <option value="moderator">Moderator</option>
-            <option value="admin">Admin</option>
-          </select>
-          {user._id === currentUserId && <small>Your own role cannot be changed here.</small>}
+    <section className="card admin-panel">
+      <header className="admin-panel-header">
+        <div>
+          <p className="admin-eyebrow">Administration</p>
+          <h2>Manage users</h2>
+          <p className="admin-muted">Assign access levels to PostIt accounts.</p>
         </div>
-      ))}
+        <span className="admin-count">{users.length} {users.length === 1 ? 'account' : 'accounts'}</span>
+      </header>
+
+      {users.length === 0 ? (
+        <p className="admin-empty">No user accounts found.</p>
+      ) : (
+        <div className="admin-user-list">
+          {users.map((user) => {
+            const isCurrentUser = user._id === currentUserId;
+            return (
+              <div key={user._id} className="admin-user-row">
+                <div className="admin-user-identity">
+                  <span className="admin-avatar" aria-hidden="true">
+                    {user.username?.charAt(0).toUpperCase() || '?'}
+                  </span>
+                  <div className="admin-user-copy">
+                    <strong>{user.username}</strong>
+                    <span>{user.email}</span>
+                  </div>
+                </div>
+                <div className="admin-user-access">
+                  <select
+                    className="admin-role-select"
+                    aria-label={`Role for ${user.username}`}
+                    value={user.role || 'user'}
+                    disabled={isCurrentUser}
+                    onChange={(event) => changeRole(user._id, event.target.value)}
+                  >
+                    <option value="user">User</option>
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  {isCurrentUser && <span className="admin-self-note">Your account</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

@@ -71,13 +71,13 @@ function App() {
 
   return (
     <div className="container">
-      <nav style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+      <nav className="app-nav">
         <div>
           <Link to="/">Home</Link>
           {currentUser && currentUser.user && currentUser.user.username ? <p>Hello, <b>{currentUser.user.username}</b></p> : ''}
           {currentUser?.user?.role && <small>Role: {currentUser.user.role}</small>}
         </div>
-        <div>
+        <div className="app-nav-actions">
           {isAuthenticated ? (
             <>
               {isBootstrapAvailable && <Link className="app-nav-link" to="/admin/bootstrap">First admin setup</Link>}

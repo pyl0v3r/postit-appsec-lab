@@ -104,7 +104,11 @@ export async function fetchUsers() {
 }
 
 export async function updateUserRole(userId, role) {
-  const res = await fetch(`${API_BASE}/auth/users/${userId}/role`, {
+  if (typeof userId !== 'string' || !/^[a-f\d]{24}$/i.test(userId)) {
+    return { success: false, message: 'Invalid user ID' };
+  }
+
+  const res = await fetch(`${API_BASE}/auth/users/${encodeURIComponent(userId)}/role`, {
     method: 'PATCH',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

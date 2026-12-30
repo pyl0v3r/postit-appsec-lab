@@ -17,17 +17,25 @@ function BootstrapAdmin({ onAdminCreated }) {
   };
 
   return (
-    <section className="card">
+    <section className="card admin-panel admin-bootstrap-panel">
+      <p className="admin-eyebrow">Administration</p>
       <h2>Set up the first admin</h2>
-      <p>Enter the one-time bootstrap token configured on the API server.</p>
+      <p className="admin-muted admin-bootstrap-copy">
+        Enter the one-time token configured on the API server to grant this account admin access.
+      </p>
+      <label className="admin-field-label" htmlFor="admin-bootstrap-token">Bootstrap token</label>
       <input
+        id="admin-bootstrap-token"
+        className="admin-token-input"
         type="password"
         autoComplete="off"
-        placeholder="Admin bootstrap token"
+        placeholder="Enter bootstrap token"
         value={bootstrapToken}
         onChange={(event) => setBootstrapToken(event.target.value)}
       />
-      <button className="primary" onClick={setup}>Assign admin role</button>
+      <button className="primary admin-submit" onClick={setup} disabled={!bootstrapToken.trim()}>
+        Assign admin role
+      </button>
     </section>
   );
 }
