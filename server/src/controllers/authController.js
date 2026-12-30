@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const securityLogger = require('../utils/securityLogger');
@@ -77,10 +78,81 @@ exports.login = async (req, res) => {
     timestamp: new Date().toISOString()
   });
 
-  res.json({ token });
+  res.cookie('token', token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 15 * 60 * 1000
+  });
+  res.json({ message: 'Login successful' });
 };
 
 exports.getCurrentUser = async (req, res) => {
-  const user = await User.findById(req.params.userId).select('-password');
+  const user = await User.findById(req.user.userId).select('-password');
   res.json(user);
-}
+};
+
+exports.getBootstrapStatus = async (req, res) => {
+  const hasAdmin = await User.exists({ role: 'admin' });
+  res.json({ available: !hasAdmin });
+};
+
+exports.bootstrapAdmin = async (req, res) => {
+  const suppliedToken = req.body && req.body.bootstrapToken;
+  const expectedToken = process.env.ADMIN_BOOTSTRAP_TOKEN;
+  if (!expectedToken || !suppliedToken || suppliedToken !== expectedToken) {
+    return res.status(403).json({ message: 'Invalid or unavailable bootstrap token' });
+  }
+
+  const existingAdmin = await User.exists({ role: 'admin' });
+  if (existingAdmin) {
+    return res.status(409).json({ message: 'An admin account already exists' });
+  }
+
+  const user = await User.findByIdAndUpdate(
+    req.user.userId,
+    { role: 'admin' },
+    { new: true }
+  ).select('-password');
+  res.json({ message: 'Admin role assigned', user });
+};
+
+exports.listUsers = async (req, res) => {
+  const users = await User.find().select('_id username email role createdAt').sort({ createdAt: 1 });
+  res.json(users);
+};
+
+exports.updateUserRole = async (req, res) => {
+  const { userId } = req.params;
+  const { role } = req.body;
+  if (!['user', 'moderator', 'admin'].includes(role)) {
+    return res.status(400).json({ message: 'Role must be user, moderator, or admin' });
+  }
+  if (!mongoose.isObjectIdOrHexString(userId)) {
+    return res.status(400).json({ message: 'Invalid user ID' });
+  }
+  if (userId.toLowerCase() === req.user.userId.toLowerCase()) {
+    return res.status(400).json({ message: 'You cannot change your own role' });
+  }
+
+  const target = await User.findById(userId).select('_id role');
+  if (!target) return res.status(404).json({ message: 'User not found' });
+  if (target.role === 'admin' && role !== 'admin' && await User.countDocuments({ role: 'admin' }) <= 1) {
+    return res.status(409).json({ message: 'At least one admin account must remain' });
+  }
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { role },
+    { new: true, runValidators: true }
+  ).select('_id username email role');
+  res.json({ message: 'User role updated', user });
+};
+
+exports.logout = (req, res) => {
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax'
+  });
+  res.json({ message: 'Logged out' });
+};
